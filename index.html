@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>A White Bouquet For You</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            --ink: #f7f4ec;
+            --muted: #b6b3ab;
+            --paper: #f4efe4;
+            --paper-ink: #302b25;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            overflow: hidden;
+            background: #090d12;
+            font-family: Georgia, "Times New Roman", serif;
+        }
+
+        canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .grain {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            opacity: 0.14;
+            background-image:
+                repeating-radial-gradient(circle at 30% 20%, transparent 0 2px, rgba(255,255,255,.12) 3px, transparent 4px);
+            background-size: 11px 13px;
+            mix-blend-mode: soft-light;
+        }
+
+        .note {
+            position: fixed;
+            right: clamp(22px, 6vw, 86px);
+            bottom: clamp(24px, 8vh, 76px);
+            z-index: 2;
+            width: clamp(132px, 17vw, 184px);
+            padding: 18px 20px 16px;
+            border: 0;
+            border-radius: 3px;
+            background: var(--paper);
+            color: var(--paper-ink);
+            box-shadow: 0 16px 45px rgba(0,0,0,.35);
+            font: inherit;
+            text-align: left;
+            cursor: pointer;
+            transform: rotate(-2deg);
+            transition: transform .25s ease, box-shadow .25s ease;
+        }
+
+        .note::before {
+            content: "";
+            position: absolute;
+            inset: 8px;
+            border: 1px solid rgba(75,67,56,.22);
+            pointer-events: none;
+        }
+
+        .note:hover,
+        .note:focus-visible {
+            transform: translateY(-5px) rotate(1deg);
+            box-shadow: 0 22px 55px rgba(0,0,0,.45);
+            outline: none;
+        }
+
+        .note strong {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 19px;
+            font-weight: normal;
+            letter-spacing: .03em;
+        }
+
+        .note span {
+            display: block;
+            color: #71685e;
+            font-size: 12px;
+            font-style: italic;
+        }
+
+        .letter {
+            position: fixed;
+            inset: 0;
+            z-index: 5;
+            display: grid;
+            place-items: center;
+            padding: 24px;
+            background: rgba(5,8,12,.72);
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity .28s ease, visibility .28s ease;
+            backdrop-filter: blur(8px);
+        }
+
+        .letter.open {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .letter-card {
+            position: relative;
+            width: min(560px, 92vw);
+            min-height: 390px;
+            padding: clamp(42px, 8vw, 72px);
+            background:
+                linear-gradient(110deg, rgba(112,92,65,.05), transparent 42%),
+                var(--paper);
+            color: var(--paper-ink);
+            box-shadow: 0 30px 90px rgba(0,0,0,.55);
+            transform: translateY(18px) rotate(-1deg);
+            transition: transform .35s cubic-bezier(.2,.8,.2,1);
+        }
+
+        .letter.open .letter-card {
+            transform: translateY(0) rotate(0);
+        }
+
+        .letter-card::before {
+            content: "";
+            position: absolute;
+            inset: 15px;
+            border: 1px solid rgba(76,64,50,.22);
+        }
+
+        .letter-card h1 {
+            margin: 0 0 24px;
+            font-size: clamp(29px, 6vw, 42px);
+            font-weight: normal;
+            letter-spacing: .02em;
+        }
+
+        .letter-card p {
+            margin: 0 0 18px;
+            font-size: clamp(17px, 3vw, 20px);
+            line-height: 1.72;
+        }
+
+        .letter-card .sign {
+            margin-top: 28px;
+            font-style: italic;
+            text-align: right;
+        }
+
+        .close {
+            position: absolute;
+            top: 24px;
+            right: 24px;
+            z-index: 1;
+            width: 38px;
+            height: 38px;
+            border: 1px solid rgba(48,43,37,.25);
+            border-radius: 50%;
+            background: transparent;
+            color: var(--paper-ink);
+            font: 24px/1 Georgia, serif;
+            cursor: pointer;
+        }
+
+        .close:hover,
+        .close:focus-visible {
+            background: rgba(48,43,37,.08);
+            outline: none;
+        }
+
+        @media (max-width: 620px) {
+            .note {
+                right: 18px;
+                bottom: 18px;
+            }
+
+            .letter-card {
+                min-height: 0;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .note,
+            .letter,
+            .letter-card {
+                transition: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="gl" aria-label="An animated bouquet of white flowers"></canvas>
+    <div class="grain" aria-hidden="true"></div>
+
+    <button class="note" id="note" type="button" aria-haspopup="dialog">
+        <strong>For you</strong>
+        <span>Tap to open</span>
+    </button>
+
+    <div class="letter" id="letter" role="dialog" aria-modal="true" aria-labelledby="letter-title">
+        <article class="letter-card">
+            <button class="close" id="close" type="button" aria-label="Close letter">&times;</button>
+            <h1 id="letter-title">A small note</h1>
+            <p>Some people make the whole world feel better just by being in it.</p>
+            <p>You are one of those people.</p>
+            <p>so that means you should hop on roblox and play with me!</p>
+        </article>
+    </div>
+
+<script>
+    const TAU = Math.PI * 2;
+    const cv = document.getElementById('gl');
+    const ctx = cv.getContext('2d', {alpha: false});
+    const note = document.getElementById('note');
+    const letter = document.getElementById('letter');
+    const closeButton = document.getElementById('close');
+
+    let _s = 2061158;
+    function rand() {
+        _s = (_s * 1664525 + 1013904223) >>> 0;
+        return _s / 4294967296;
+    }
+
+    const rnd = (a, b) => a + rand() * (b - a);
+    const clamp = (x, a = 0, b = 1) => Math.min(Math.max((x - a) / (b - a), 0), 1);
+    const smooth = (a, b, x) => {
+        const t = clamp(x, a, b);
+        return t * t * (3 - 2 * t);
+    };
+    const mix = (a, b, t) => a + (b - a) * t;
+    const norm = (x, a = -1, b = 1) => (x - a) / (b - a);
+    const cross = (a, b) => ({
+        x: a.y * b.z - a.z * b.y,
+        y: a.z * b.x - a.x * b.z,
+        z: a.x * b.y - a.y * b.x
+    });
+
+    const Light = {x: -.45, y: -.65, z: 1};
+    const PTS = [];
+    const surfsamples = 72;
+
+    for (let i = 0; i < surfsamples; i++) {
+        const a = i / surfsamples * TAU;
+        const ring = .52 + .48 * Math.sin(a * 3 + .7);
+        PTS.push({
+            x: Math.cos(a) * ring,
+            y: Math.sin(a) * ring,
+            z: .22 * Math.sin(a * 2)
+        });
+    }
+
+    const flowers = [
+        {x: -.62, y: .19, size: .66, petals: 8, tilt: -.18, depth: .18, phase: .2},
+        {x: -.17, y: -.08, size: .89, petals: 8, tilt: .08, depth: .55, phase: 1.1},
+        {x: .28, y: .15, size: .72, petals: 8, tilt: .26, depth: .35, phase: 2.1},
+        {x: .61, y: -.04, size: .56, petals: 8, tilt: -.28, depth: .2, phase: 3.4},
+        {x: -.33, y: .47, size: .45, petals: 8, tilt: -.42, depth: .08, phase: 4.2},
+        {x: .48, y: .48, size: .42, petals: 8, tilt: .42, depth: .12, phase: 5.1}
+    ];
+
+    const pointer = {x: 0, y: 0, tx: 0, ty: 0};
+    let width = 0;
+    let height = 0;
+    let dpr = 1;
+    let start = performance.now();
+
+    function resize() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        cv.width = Math.round(width * dpr);
+        cv.height = Math.round(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function put(p, flower, time) {
+        const z = p.z + flower.depth;
+        let x = p.x * flower.size;
+        x = norm(x, -1, 1);
+        const y = p.y * flower.size;
+        const breathe = 1 + Math.sin(time * .0008 + flower.phase) * .018;
+        const perspective = 1 / (1.25 - z * .18);
+        const angle = flower.tilt + pointer.x * .035;
+        const rx = x * Math.cos(angle) - y * Math.sin(angle);
+        const ry = x * Math.sin(angle) + y * Math.cos(angle);
+        const cx = width * (.5 + flower.x * .33);
+        const cy = height * (.5 + flower.y * .28);
+
+        return {
+            x: cx + rx * width * .19 * perspective * breathe,
+            y: cy + ry * width * .19 * perspective * breathe,
+            z
+        };
+    }
+
+    function background(time) {
+        const gradient = ctx.createRadialGradient(
+            width * (.46 + pointer.x * .025),
+            height * (.42 + pointer.y * .02),
+            0,
+            width * .5,
+            height * .48,
+            Math.max(width, height) * .76
+        );
+        gradient.addColorStop(0, '#1b2730');
+        gradient.addColorStop(.46, '#101820');
+        gradient.addColorStop(1, '#07090d');
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, width, height);
+
+        ctx.save();
+        ctx.globalAlpha = .12;
+        ctx.fillStyle = '#dce6e8';
+        for (let i = 0; i < 18; i++) {
+            const x = (i * 191 + time * .002) % (width + 100) - 50;
+            const y = (i * 83 + 70) % height;
+            ctx.beginPath();
+            ctx.arc(x, y, 1 + (i % 3), 0, TAU);
+            ctx.fill();
+        }
+        ctx.restore();
+    }
+
+    function stem(flower, time) {
+        const baseX = width * (.5 + flower.x * .11);
+        const baseY = height * .93;
+        const head = put({x: 0, y: 0, z: flower.depth}, flower, time);
+        const bend = flower.x * width * .045 + pointer.x * 8;
+
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = '#52685b';
+        ctx.lineWidth = Math.max(2, width * .004);
+        ctx.beginPath();
+        ctx.moveTo(baseX, baseY);
+        ctx.bezierCurveTo(
+            baseX + bend * .25,
+            mix(baseY, head.y, .42),
+            baseX + bend,
+            mix(baseY, head.y, .72),
+            head.x,
+            head.y
+        );
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(154,178,158,.32)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(baseX + 2, baseY);
+        ctx.bezierCurveTo(baseX + bend * .25 + 2, mix(baseY, head.y, .42), baseX + bend + 2, mix(baseY, head.y, .72), head.x + 2, head.y);
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    function petal(flower, angle, radius, time, layer) {
+        const center = put({x: 0, y: 0, z: flower.depth}, flower, time);
+        const petalLength = radius * flower.size * width * .25;
+        const petalWidth = petalLength * (.58 - layer * .035);
+        const side = flower.tilt + pointer.x * .035;
+
+        ctx.save();
+        ctx.translate(center.x, center.y);
+        ctx.rotate(angle + side);
+        ctx.globalAlpha = .72 + layer * .055;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.bezierCurveTo(
+            petalLength * .22,
+            -petalWidth * .82,
+            petalLength * .68,
+            -petalWidth,
+            petalLength * .92,
+            -petalWidth * .22
+        );
+        ctx.bezierCurveTo(
+            petalLength * 1.03,
+            -petalWidth * .07,
+            petalLength * 1.03,
+            petalWidth * .07,
+            petalLength * .92,
+            petalWidth * .22
+        );
+        ctx.bezierCurveTo(
+            petalLength * .68,
+            petalWidth,
+            petalLength * .22,
+            petalWidth * .82,
+            0,
+            0
+        );
+
+        const shade = ctx.createLinearGradient(0, 0, petalLength, 0);
+        shade.addColorStop(0, 'rgba(113,123,121,.58)');
+        shade.addColorStop(.28, 'rgba(238,238,232,.94)');
+        shade.addColorStop(.72, 'rgba(255,254,248,.98)');
+        shade.addColorStop(1, 'rgba(202,204,200,.72)');
+        ctx.fillStyle = shade;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,.56)';
+        ctx.lineWidth = .7;
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(116,122,119,.16)';
+        ctx.lineWidth = .55;
+        ctx.beginPath();
+        ctx.moveTo(petalLength * .07, 0);
+        ctx.quadraticCurveTo(
+            petalLength * .48,
+            -petalWidth * .14,
+            petalLength * .91,
+            0
+        );
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    function flower(flower, time) {
+        const center = put({x: 0, y: 0, z: flower.depth}, flower, time);
+        const radius = flower.size * (1 + .025 * Math.sin(time * .001 + flower.phase));
+
+        ctx.save();
+        ctx.shadowBlur = 30;
+        ctx.shadowColor = 'rgba(223,231,227,.22)';
+        const layers = [
+            {scale: 1, count: 8, offset: 0},
+            {scale: .84, count: 8, offset: .19},
+            {scale: .67, count: 7, offset: .42},
+            {scale: .49, count: 6, offset: .63},
+            {scale: .31, count: 5, offset: .83}
+        ];
+        for (let layer = 0; layer < layers.length; layer++) {
+            const item = layers[layer];
+            for (let i = 0; i < item.count; i++) {
+                const angle = i / item.count * TAU + flower.phase * .11 + item.offset;
+                petal(flower, angle, radius * item.scale, time, layer);
+            }
+        }
+
+        const core = ctx.createRadialGradient(center.x - 3, center.y - 4, 1, center.x, center.y, 18 * flower.size);
+        core.addColorStop(0, '#fffefa');
+        core.addColorStop(.42, '#dedfd9');
+        core.addColorStop(1, '#929895');
+        ctx.fillStyle = core;
+        ctx.beginPath();
+        ctx.arc(center.x, center.y, 7 * flower.size, 0, TAU);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(104,112,110,.28)';
+        ctx.lineWidth = .8;
+        ctx.beginPath();
+        ctx.arc(center.x, center.y, 4.5 * flower.size, .2, TAU * .82);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(center.x, center.y, 2.2 * flower.size, 2.4, TAU * .72);
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    function roseCenter(flower, time) {
+        const center = put({x: 0, y: 0, z: flower.depth}, flower, time);
+        const radius = flower.size * (1 + .025 * Math.sin(time * .001 + flower.phase));
+        for (let i = 0; i < 4; i++) {
+            const angle = i / 4 * TAU + flower.phase * .17 + .35;
+            petal(flower, angle, radius * .19, time, 5);
+        }
+    }
+
+    function surfaceGlow(time) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        ctx.globalAlpha = .07;
+        for (let i = 0; i < PTS.length; i++) {
+            const p = PTS[i];
+            const flower = flowers[i % flowers.length];
+            const point = put(p, flower, time);
+            const light = cross(
+                {x: p.x, y: p.y, z: p.z},
+                {x: Light.x, y: Light.y, z: Light.z}
+            );
+            const gleam = clamp(light.z + .5);
+            ctx.fillStyle = `rgba(255,255,255,${gleam})`;
+            ctx.beginPath();
+            ctx.arc(point.x, point.y, 1 + gleam * 2, 0, TAU);
+            ctx.fill();
+        }
+        ctx.restore();
+    }
+
+    function frame(time) {
+        pointer.x += (pointer.tx - pointer.x) * .055;
+        pointer.y += (pointer.ty - pointer.y) * .055;
+
+        background(time);
+
+        const sorted = [...flowers].sort((a, b) => a.depth - b.depth);
+        for (const item of sorted) {
+            stem(item, time);
+        }
+        for (const item of sorted) {
+            flower(item, time);
+            roseCenter(item, time);
+        }
+
+        surfaceGlow(time);
+
+        const z = smooth(0, 1, norm(Math.sin(time * .00025), -1, 1));
+        let x = norm(pointer.x, -1, 1);
+        x = mix(.4, .6, x);
+        const y = mix(.42, .58, norm(pointer.y, -1, 1));
+        ctx.save();
+        ctx.globalAlpha = .08 + z * .025;
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(width * x, height * y, 2, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+
+        requestAnimationFrame(frame);
+    }
+
+    function openLetter() {
+        letter.classList.add('open');
+        note.setAttribute('aria-expanded', 'true');
+        closeButton.focus();
+    }
+
+    function closeLetter() {
+        letter.classList.remove('open');
+        note.setAttribute('aria-expanded', 'false');
+        note.focus();
+    }
+
+    note.addEventListener('click', openLetter);
+    closeButton.addEventListener('click', closeLetter);
+    letter.addEventListener('click', (event) => {
+        if (event.target === letter) closeLetter();
+    });
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && letter.classList.contains('open')) closeLetter();
+    });
+
+    window.addEventListener('pointermove', (event) => {
+        pointer.tx = (event.clientX / width - .5) * 2;
+        pointer.ty = (event.clientY / height - .5) * 2;
+    });
+    window.addEventListener('pointerleave', () => {
+        pointer.tx = 0;
+        pointer.ty = 0;
+    });
+    window.addEventListener('resize', resize);
+
+    resize();
+    note.setAttribute('aria-expanded', 'false');
+    requestAnimationFrame(frame);
+</script>
+ctrl+P,  ritwickdey.liveserver.
+</body>
+</html>
