@@ -40,4 +40,4 @@ A colorful layout of flowers
 
     function metalSurface(
 
-(Note: Parts of the middle lines are covered by the audio/play overlays, and the rest of the file is cut off below line 44 in the screenshot.)
+(bNote: Parts of the middle lines are covered by the audio/play overlays, and the rest of the file is cut off below line 44 in the screenshot.)
