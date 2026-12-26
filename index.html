@@ -4,13 +4,12 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>A White Bouquet For You</title>
+    <link rel="icon" href="data:,">
     <style>
         :root {
             color-scheme: dark;
             --ink: #f7f4ec;
             --muted: #b6b3ab;
-            --paper: #f4efe4;
-            --paper-ink: #302b25;
         }
 
         * {
@@ -46,156 +45,8 @@
             mix-blend-mode: soft-light;
         }
 
-        .note {
-            position: fixed;
-            right: clamp(22px, 6vw, 86px);
-            bottom: clamp(24px, 8vh, 76px);
-            z-index: 2;
-            width: clamp(132px, 17vw, 184px);
-            padding: 18px 20px 16px;
-            border: 0;
-            border-radius: 3px;
-            background: var(--paper);
-            color: var(--paper-ink);
-            box-shadow: 0 16px 45px rgba(0,0,0,.35);
-            font: inherit;
-            text-align: left;
-            cursor: pointer;
-            transform: rotate(-2deg);
-            transition: transform .25s ease, box-shadow .25s ease;
-        }
-
-        .note::before {
-            content: "";
-            position: absolute;
-            inset: 8px;
-            border: 1px solid rgba(75,67,56,.22);
-            pointer-events: none;
-        }
-
-        .note:hover,
-        .note:focus-visible {
-            transform: translateY(-5px) rotate(1deg);
-            box-shadow: 0 22px 55px rgba(0,0,0,.45);
-            outline: none;
-        }
-
-        .note strong {
-            display: block;
-            margin-bottom: 5px;
-            font-size: 19px;
-            font-weight: normal;
-            letter-spacing: .03em;
-        }
-
-        .note span {
-            display: block;
-            color: #71685e;
-            font-size: 12px;
-            font-style: italic;
-        }
-
-        .letter {
-            position: fixed;
-            inset: 0;
-            z-index: 5;
-            display: grid;
-            place-items: center;
-            padding: 24px;
-            background: rgba(5,8,12,.72);
-            opacity: 0;
-            visibility: hidden;
-            transition: opacity .28s ease, visibility .28s ease;
-            backdrop-filter: blur(8px);
-        }
-
-        .letter.open {
-            opacity: 1;
-            visibility: visible;
-        }
-
-        .letter-card {
-            position: relative;
-            width: min(560px, 92vw);
-            min-height: 390px;
-            padding: clamp(42px, 8vw, 72px);
-            background:
-                linear-gradient(110deg, rgba(112,92,65,.05), transparent 42%),
-                var(--paper);
-            color: var(--paper-ink);
-            box-shadow: 0 30px 90px rgba(0,0,0,.55);
-            transform: translateY(18px) rotate(-1deg);
-            transition: transform .35s cubic-bezier(.2,.8,.2,1);
-        }
-
-        .letter.open .letter-card {
-            transform: translateY(0) rotate(0);
-        }
-
-        .letter-card::before {
-            content: "";
-            position: absolute;
-            inset: 15px;
-            border: 1px solid rgba(76,64,50,.22);
-        }
-
-        .letter-card h1 {
-            margin: 0 0 24px;
-            font-size: clamp(29px, 6vw, 42px);
-            font-weight: normal;
-            letter-spacing: .02em;
-        }
-
-        .letter-card p {
-            margin: 0 0 18px;
-            font-size: clamp(17px, 3vw, 20px);
-            line-height: 1.72;
-        }
-
-        .letter-card .sign {
-            margin-top: 28px;
-            font-style: italic;
-            text-align: right;
-        }
-
-        .close {
-            position: absolute;
-            top: 24px;
-            right: 24px;
-            z-index: 1;
-            width: 38px;
-            height: 38px;
-            border: 1px solid rgba(48,43,37,.25);
-            border-radius: 50%;
-            background: transparent;
-            color: var(--paper-ink);
-            font: 24px/1 Georgia, serif;
-            cursor: pointer;
-        }
-
-        .close:hover,
-        .close:focus-visible {
-            background: rgba(48,43,37,.08);
-            outline: none;
-        }
-
-        @media (max-width: 620px) {
-            .note {
-                right: 18px;
-                bottom: 18px;
-            }
-
-            .letter-card {
-                min-height: 0;
-            }
-        }
-
         @media (prefers-reduced-motion: reduce) {
-            .note,
-            .letter,
-            .letter-card {
-                transition: none;
-            }
+            *, *::before, *::after { animation-duration: .01ms !important; }
         }
     </style>
 </head>
@@ -203,25 +54,10 @@
     <canvas id="gl" aria-label="An animated bouquet of white flowers"></canvas>
     <div class="grain" aria-hidden="true"></div>
 
-    <button class="note" id="note" type="button" aria-haspopup="dialog">
-        <strong>For you</strong>
-        <span>Tap to open</span>
-    </button>
-
-    <div class="letter" id="letter" role="dialog" aria-modal="true" aria-labelledby="letter-title">
-        <article class="letter-card">
-            <button class="close" id="close" type="button" aria-label="Close letter">&times;</button>
-            <h1 id="letter-title">A small 
-        </article>
-    </div>
-
 <script>
     const TAU = Math.PI * 2;
     const cv = document.getElementById('gl');
     const ctx = cv.getContext('2d', {alpha: false});
-    const note = document.getElementById('note');
-    const letter = document.getElementById('letter');
-    const closeButton = document.getElementById('close');
 
     let _s = 2061158;
     function rand() {
@@ -526,27 +362,6 @@
         requestAnimationFrame(frame);
     }
 
-    function openLetter() {
-        letter.classList.add('open');
-        note.setAttribute('aria-expanded', 'true');
-        closeButton.focus();
-    }
-
-    function closeLetter() {
-        letter.classList.remove('open');
-        note.setAttribute('aria-expanded', 'false');
-        note.focus();
-    }
-
-    note.addEventListener('click', openLetter);
-    closeButton.addEventListener('click', closeLetter);
-    letter.addEventListener('click', (event) => {
-        if (event.target === letter) closeLetter();
-    });
-    document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && letter.classList.contains('open')) closeLetter();
-    });
-
     window.addEventListener('pointermove', (event) => {
         pointer.tx = (event.clientX / width - .5) * 2;
         pointer.ty = (event.clientY / height - .5) * 2;
@@ -558,9 +373,7 @@
     window.addEventListener('resize', resize);
 
     resize();
-    note.setAttribute('aria-expanded', 'false');
     requestAnimationFrame(frame);
 </script>
-ctrl+P,  ritwickdey.liveserver.
 </body>
 </html>
